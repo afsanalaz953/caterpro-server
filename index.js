@@ -1,3 +1,4 @@
+import { ObjectId } from 'mongodb';
 import 'dotenv/config';  
 import express from'express';
 import cors from 'cors';
@@ -29,7 +30,7 @@ const mongoClient = await connectToMongoDB()
 export const db = mongoClient .db('ai_project')
 
 const allPackagesCollections = db.collection("addpackage");
-// const paymentCollection = db.collection("payment");
+const bookingCollection = db.collection("customerbookingrequest");
 // const userCollection = db.collection("user");
 // const wishlistCollections = db.collection("wishlist");
 // const OrderCollections = db.collection("bookings");
@@ -95,14 +96,14 @@ app.get('/allpackages', async (req, res) => {
     const search =(req.query.search || "").trim();
     const category = (req.query.category || "").trim();
 
-    // const query = {status: "Approved"};
-    const query = { status: { $regex: "^approved$", $options: "i" } };
+    const query = {status: "Approved"};
+    // const query = { status: { $regex: "^approved$", $options: "i" } };
 
     // 🔎 নাম দিয়ে search (title = legacy shape, equipmentName = current shape)
     if (search) {
       const safe = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const regex = { $regex: safe, $options: 'i' };
-      query.$or = [{ title: regex }, { equipmentName: regex }];
+      query.$or = [{ title: regex }, { packageName: regex }];
     }
 
     // 📂 category filter (case-insensitive exact match)
@@ -125,8 +126,59 @@ app.get('/allpackages', async (req, res) => {
   }
 });
 
+// package Details page
+app.get('/allpackages/:id', async(req,res) =>{
+  const {id} =req.params;
+  const result = await allPackagesCollections.findOne({_id:new ObjectId(id)})
+ console.log(id, 'equipid')
+// newly added
+if (!result) {
+  return res.status(404).json({ error: 'Equip not found' });  // ⭐ এটা দিন
+}
+  // res.json(result)
+  res.status(200).json(result);
+})
+
+// customer booking data for bookmodal
+app.post("/api/customer/mybookings",  async (req, res) => {
+    const bookingData = req.body;
+    console.log(bookingData, 'serverCustomersbookingData');
+
+const result = await bookingCollection.insertOne(bookingData)
+  console.log("servercustomerbookingdata", result)
+  res.send({message: "booking api working"})
+})
+
+// customer booking request id page
+app.get("/api/customer/mybookings/:userId", async(req, res) => {
+  // const { customerId } = req.query;
+  // const  userId  = req.user?.id || customerId;
+  // const result = await OrderCollections.find({ customerId:userId}).toArray();
+  // res.json(result);
+try {
+    const { userId } = req.params;
+    console.log(userId, 'customer booking userId')
+    if (!userId) return res.status(400).json({ error: 'userId required' });
+
+    const result = await bookingCollection.find({userId}).toArray();
+    res.json(result);
+  } catch (err) {
+    console.error('❌ myorders error:', err);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+
+});
+ 
 
 
+  
+
+  //   const result = await bookingCollection.insertOne(bookingData);
+  // //   //  res.json(result)
+  // //   // ✅ সফল হলে রেসপন্স পাঠান
+  //   res.status(201).json(result);
+    
+ 
 
 
 
