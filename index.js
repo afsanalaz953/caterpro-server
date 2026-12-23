@@ -150,7 +150,7 @@ const result = await bookingCollection.insertOne(bookingData)
 })
 
 // customer booking request id page
-app.get("/api/customer/mybookings/:userId", async(req, res) => {
+app.get("/api/customer/mybookings/user/:userId", async(req, res) => {
   // const { customerId } = req.query;
   // const  userId  = req.user?.id || customerId;
   // const result = await OrderCollections.find({ customerId:userId}).toArray();
@@ -168,6 +168,45 @@ try {
   }
 
 });
+
+// booking details of customer
+app.get('/api/customer/mybookings/:id', async(req,res) =>{
+  const {id} =req.params;
+ 
+  const result = await bookingCollection.findOne({_id:new ObjectId(id)})
+ console.log(id, 'customerbookingid')
+// newly added
+if (!result) {
+  return res.status(404).json({ error: 'customerbookingid not found' });  // ⭐ এটা দিন
+}
+  // res.json(result)
+  res.status(200).json(result);
+})
+
+// customer bookings delete
+app.delete("/api/customer/mybookings/:id", async(req, res) =>{
+const {id} = req.params;
+
+// // //  if get id then go to mongodoc for delete query
+// // // for particular id selection 
+//  const query = {_id : new ObjectId(id)}
+ const result = await bookingCollection.deleteOne({_id:new ObjectId(id)});
+
+res.json(result)
+});
+
+// // for Update booking data
+ app.patch("/api/customer/mybookings/:id", async (req, res) => {
+const {id} = req.params
+const updatedData = req.body
+console.log(updatedData, 'server updated data')
+const result = await  bookingCollection.updateOne(
+  {_id: new ObjectId(id)},
+  {$set: updatedData}
+)
+res.json(result)
+ })
+
  
 
 
